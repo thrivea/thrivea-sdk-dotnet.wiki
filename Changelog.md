@@ -5,6 +5,11 @@ What the public API and the SDK added, newest first. The API only adds within `/
 ## API
 
 ### 2026-11-08
+- `/v1/org_units`: `managers_criteria` and `employees_criteria` in the `/v1` shape, `includes` / `excludes` of rules
+  `{ "type": "by_employee_ids", "employee_ids": ["emp_…"] }` with snake_case types and prefixed ids, readable and writable
+  on create and update; `manager_ids` / `employee_ids` are applied (each one `by_employee_ids` rule); `PATCH` merges with
+  the stored unit and honours `status`. The two criteria fields previously read back in an undocumented internal form
+  (`{"type":"ByEmployeeIds","employeeIds":["<guid>"]}`), which this replaces.
 - `GET /v1/api_keys/scopes`: the scope catalogue as `{ scope, resource, access }`, for the page that mints keys.
 
 ### 2026-11-07

@@ -65,9 +65,10 @@ Scopes: the `write:` scopes of what you write, plus the matching `read:` ones.
 1. **Types first.** Create the org unit types your structure uses (`POST /v1/org_unit_types`), one `Idempotency-Key`
    per type from your own id.
 2. **Units top-down.** Create parents before children so `parent_org_unit_ids` can be set; keep your id in
-   `external_code`. Managers and members cannot be written through the API yet (thrivea-docs#4325): set them in
-   Thrivea, or wait for the fix. When it lands, members are `emp_` ids matched to your people by e-mail from
-   `GET /v1/employees`.
+   `external_code`. Managers and members are `emp_` ids in `manager_ids` / `employee_ids`: match your people to
+   Thrivea's employees by e-mail from `GET /v1/employees` (the list has no e-mail filter yet, so build a map once and
+   keep it from `employee.created`). A rule instead of a list, such as "everyone who reports to the managers", goes in
+   `employees_criteria` ([Org units](Org-units-and-org-unit-types#who-manages-and-who-belongs-criteria)).
 3. **Changes as `PATCH`.** Send only the fields that changed. A unit that ends gets `active_to`, or `status: 2`
    (archived); a unit that must go, `DELETE`.
 4. **Cost centers.** `POST` and `PATCH /v1/cost_centers` with the code and the job positions charged to it.
