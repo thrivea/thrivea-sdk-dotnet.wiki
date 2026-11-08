@@ -62,8 +62,10 @@ await client.OrgUnitTypes.DeleteAsync(type.Id);
   "org_unit_type_ids": ["orgut_01h2xcejqtf2nbrexx3vqjhp41"],
   "parent_org_unit_ids": [],
   "sibling_org_unit_ids": [],
+  "manager_ids": ["emp_01h2xcejqtf2nbrexx3vqjhp41"],
+  "employee_ids": ["emp_01h2xcejqtf2nbrexx3vqjhp42", "emp_01h2xcejqtf2nbrexx3vqjhp43"],
   "managers_criteria": { "includes": [ { "type": "by_employee_ids", "employee_ids": ["emp_01h2xcejqtf2nbrexx3vqjhp41"] } ], "excludes": [] },
-  "employees_criteria": { "includes": [ { "type": "reports_to" } ], "excludes": [ { "type": "by_employee_ids", "employee_ids": ["emp_01h2xcejqtf2nbrexx3vqjhp49"] } ] },
+  "employees_criteria": { "includes": [ { "type": "by_employee_ids", "employee_ids": ["emp_01h2xcejqtf2nbrexx3vqjhp42", "emp_01h2xcejqtf2nbrexx3vqjhp43"] } ], "excludes": [] },
   "status": 1,
   "active_from": null,
   "active_to": null,
@@ -81,40 +83,44 @@ await client.OrgUnitTypes.DeleteAsync(type.Id);
 | `description` | string or null | |
 | `org_unit_type_ids` | ids `orgut_` | One or more types. |
 | `parent_org_unit_ids`, `sibling_org_unit_ids` | ids `orgu_` | The place in the hierarchy. |
-| `managers_criteria`, `employees_criteria` | criteria | Who manages and who belongs, as rules. See below. |
-| `status` | integer | `1` active, `2` archived, `3` pending (not yet active), `4` deleted. Settable on update. |
+| `manager_ids`, `employee_ids` | ids `emp_` | Who manages and who belongs. **Read-only**: it comes from each person's work history, see below. |
+| `managers_criteria`, `employees_criteria` | criteria | The rule behind the two lists, kept for compatibility. |
+| `status` | integer | `1` active, `2` archived, `3` pending (not yet active), `4` deleted. On update, `1`–`3` are honoured when the unit has no `active_from` / `active_to`; with dates, the dates decide. Deleting is `DELETE`, not status `4`. |
 | `active_from`, `active_to` | timestamp or null | A unit that starts or ends on a date. |
-| `manager_ids`, `employee_ids` | ids `emp_` | Create and update only. The shortcut for "these people": each becomes one `by_employee_ids` rule. |
 | `public_id` | string or null | Your own short code shown in Thrivea. Create and update only. |
 | `external_code` | string or null | Your system's id for the unit; keep it to match units on sync. |
 | `created_by`, `updated_by` | id `emp_` | |
 
-### Who manages and who belongs: criteria
+### Who manages and who belongs: from each person's work history
 
-Membership is a rule, not a list: the people matched by any rule in `includes`, minus the people matched by any rule in
-`excludes`. Every rule is `{ "type": "…" }` plus, for the rules that take one, a single argument field. The fields a rule
-does not take are left out.
+An org unit does not own its members. Each person's **work history** says which units they belong to and which they
+manage, and Thrivea folds that into the unit on every change to a work history and nightly. The API shows the result as
+`manager_ids` and `employee_ids`, and **does not take them in a request**: sending `manager_ids`, `employee_ids`,
+`managers_criteria` or `employees_criteria` on create or update is `400` naming the field. To move a person into a unit,
+change their work history in Thrivea; the unit's lists follow. A new unit starts with nobody.
+
+`managers_criteria` and `employees_criteria` are the rule behind the lists and stay for compatibility. A rule is
+`{ "type": "…" }` plus, for the rules that take one, a single argument field; today the work history produces only
+`by_employee_ids` rules, so the two lists are the whole story. The rule types the API can show:
 
 | `type` | Argument | Matches |
 |---|---|---|
-| `everyone` | | everyone in the workspace |
-| `none` | | nobody |
 | `by_employee_ids` | `employee_ids`, `emp_` ids | the people named |
+| `everyone`, `none` | | everyone in the workspace; nobody |
 | `reports_to` | | the people who report to the unit's managers |
 | `is_in_org_unit` | `org_unit_id`, an `orgu_` id | the members of that unit |
 | `has_job_position` | `job_position_id`, a `pos_` id | the people in that job position |
 | `works_at_same_site` | `site_id`, a `site_` id | the people at that site |
-| `is_direct_manager`, `is_indirect_manager`, `is_org_unit_manager`, `is_hrbp`, `is_buddy`, `is_it_admin`, `is_self` | | the role-based rules the Thrivea screens offer |
 | `is_in_permission_group` | `permission_group_id`, a GUID | the members of that permission group |
 | `has_permission` | `permission_name` | the people who hold that permission |
 | `has_erb_scalar_field` | `erb_field_id`, a GUID | the people with a value in that employee record field |
+| `is_direct_manager`, `is_indirect_manager`, `is_org_unit_manager`, `is_hrbp`, `is_buddy`, `is_it_admin`, `is_self` | | role-based rules the Thrivea screens offer |
 
-A rule added to Thrivea later reads back under its own snake_case name; ignore a `type` you do not know. Sending an
-unknown `type`, or a rule without its argument, is `400` naming the field, such as `employees_criteria.includes[0].employee_ids`.
+A rule added to Thrivea later reads back under its own snake_case name; ignore a `type` you do not know.
 
-**Writing.** On create and update, send `managers_criteria` / `employees_criteria`, or the shortcuts `manager_ids` /
-`employee_ids` (lists of `emp_` ids; each becomes one `by_employee_ids` rule). Criteria and the shortcut for the same side
-together is `400` (`param: manager_ids`). A unit created with neither has no managers and no members until you set them.
+`manager_ids`, `employee_ids`, the snake_case rule shape and `PATCH` as a true patch ship to production with the next
+release (thrivea-docs#4325). Before that release, production shows criteria in an older internal shape and silently
+ignores membership fields sent in a request.
 
 ```shell
 curl https://api.thrivea.com/v1/org_units \
@@ -123,8 +129,6 @@ curl https://api.thrivea.com/v1/org_units \
   -d '{
         "name": "Engineering",
         "org_unit_type_ids": ["orgut_01h2xcejqtf2nbrexx3vqjhp41"],
-        "manager_ids": ["emp_01h2xcejqtf2nbrexx3vqjhp41"],
-        "employee_ids": ["emp_01h2xcejqtf2nbrexx3vqjhp42", "emp_01h2xcejqtf2nbrexx3vqjhp43"],
         "external_code": "ENG"
       }'
 ```
@@ -135,8 +139,6 @@ var unit = await client.OrgUnits.CreateAsync(
     {
         Name = "Engineering",
         OrgUnitTypeIds = { type.Id },
-        ManagerIds = { "emp_01h2xcejqtf2nbrexx3vqjhp41" },
-        EmployeeIds = { "emp_01h2xcejqtf2nbrexx3vqjhp42", "emp_01h2xcejqtf2nbrexx3vqjhp43" },
         ExternalCode = "ENG"
     },
     new RequestOptions { IdempotencyKey = "hris-unit-ENG" });
@@ -147,8 +149,8 @@ await client.OrgUnits.DeleteAsync(unit.Id); // { "id": "orgu_…", "object": "or
 
 ### Updating
 
-`PATCH` merges with the stored unit: a field you do not send keeps its value, a list you do not send keeps its members,
-and who manages or belongs changes only when you send criteria or the shortcut for that side. `status` (`1` active, `2`
+`PATCH` merges with the stored unit: a field you do not send keeps its value and a list you do not send keeps its
+members. Who manages or belongs is never taken from the request (`400` naming the field). `status` (`1` active, `2`
 archived, `3` pending) is honoured when the unit has no `active_from` / `active_to`; with dates, the dates decide, as on
 the screens. Deleting is `DELETE`, and `"status": 4` is `400`. A unit that does not exist or was deleted is `404`.
 
@@ -156,7 +158,7 @@ the screens. Deleting is `DELETE`, and `"status": 4` is `400`. A unit that does 
 curl -X PATCH https://api.thrivea.com/v1/org_units/orgu_01h2xcejqtf2nbrexx3vqjhp41 \
   -H "Authorization: Bearer tk_live_…" -H "Idempotency-Key: hris-unit-ENG-v7" \
   -H "Content-Type: application/json" \
-  -d '{ "employees_criteria": { "includes": [ { "type": "is_in_org_unit", "org_unit_id": "orgu_01h2xcejqtf2nbrexx3vqjhp50" } ], "excludes": [] } }'
+  -d '{ "description": "Builds and runs the product", "status": 2 }'
 ```
 
 ### Listing

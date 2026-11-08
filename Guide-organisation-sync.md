@@ -15,7 +15,8 @@ scopes.
    Keep the secret.
 3. **React, then fetch.** On each event, verify it, convert the GUID in `data` to the prefixed id
    (`TypeId.FromUuid`), and `GET` the resource. Apply what the API returns; a `404` after a `*.deleted` event is the
-   deletion.
+   deletion. A unit's `manager_ids` / `employee_ids` change when someone's work history changes, which sends no
+   `org_unit.updated`: re-read the units of the people named in `employee.*` events, or re-read units on a schedule.
 4. **Cost centers by `updated_after`.** They have no event; poll `GET /v1/cost_centers?updated_after=<last run>`
    nightly or hourly.
 5. **Employees you cannot be told about yet.** `employee.updated` and `employee.deleted` are not sent yet. Until they
@@ -65,10 +66,10 @@ Scopes: the `write:` scopes of what you write, plus the matching `read:` ones.
 1. **Types first.** Create the org unit types your structure uses (`POST /v1/org_unit_types`), one `Idempotency-Key`
    per type from your own id.
 2. **Units top-down.** Create parents before children so `parent_org_unit_ids` can be set; keep your id in
-   `external_code`. Managers and members are `emp_` ids in `manager_ids` / `employee_ids`: match your people to
-   Thrivea's employees by e-mail from `GET /v1/employees` (the list has no e-mail filter yet, so build a map once and
-   keep it from `employee.created`). A rule instead of a list, such as "everyone who reports to the managers", goes in
-   `employees_criteria` ([Org units](Org-units-and-org-unit-types#who-manages-and-who-belongs-criteria)).
+   `external_code`. Managers and members are not written on the unit: they come from each person's work history in
+   Thrivea ([Org units](Org-units-and-org-unit-types#who-manages-and-who-belongs-from-each-persons-work-history)),
+   and the API reads them back as `manager_ids` and `employee_ids`. A sync that owns people's placement writes it
+   where Thrivea keeps it, the person's work history, which the public API does not expose yet.
 3. **Changes as `PATCH`.** Send only the fields that changed. A unit that ends gets `active_to`, or `status: 2`
    (archived); a unit that must go, `DELETE`.
 4. **Cost centers.** `POST` and `PATCH /v1/cost_centers` with the code and the job positions charged to it.
