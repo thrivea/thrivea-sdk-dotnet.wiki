@@ -16,10 +16,22 @@ catalogue, a sample body per event, how a delivery is signed and retried, and ho
 | `org_unit_type.created` | An org unit type is created. | yes |
 | `org_unit_type.updated` | An org unit type changes. | yes |
 | `org_unit_type.deleted` | An org unit type is deleted. | yes |
+| `job_opening.created` | A job opening is created, in Thrivea or through `POST /v1/job_openings`. | rolling out |
+| `job_opening.updated` | A job opening's title, description, workplace type, sites or positions change. | rolling out |
+| `job_opening.published` | A job opening goes on Thrivea's careers page. | rolling out |
+| `job_opening.unpublished` | A job opening comes off Thrivea's careers page. | rolling out |
+| `job_opening.closed` | A job opening is closed: it takes no more applications. | rolling out |
+| `job_opening.reopened` | A closed job opening is opened again. | rolling out |
+| `job_opening.archived` | A job opening is archived. | rolling out |
 
 An event is raised whichever door made the change: a screen, the assistant, the public API, an import. New types are
 added over time and listed by `GET /v1/webhook_endpoints/event_types`; subscribe by name, and ignore a type you do not
 handle.
+
+*Rolling out* means the type is on its way to production: it can be subscribed to once
+`GET /v1/webhook_endpoints/event_types` lists it, and until then a subscription to it is refused with `400`.
+
+A status change sends its own event, not `job_opening.updated`: closing a job sends `job_opening.closed` only.
 
 ## The delivery
 
@@ -40,7 +52,7 @@ Idempotency-Key: 0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b
 | `id` | The event's id, a GUID: the same on every attempt, and repeated in the `Idempotency-Key` header. Dedupe on it. |
 | `created` | When the event happened, with offset. |
 | `type` | One of the catalogue above. |
-| `data` | The event as Thrivea records it. **Property names are PascalCase**, and ids inside `data` are bare GUIDs. See the samples. |
+| `data` | For `job_opening.*`, the job opening exactly as the API returns it (snake_case, a `job_…` id). For the older events, the event as Thrivea records it: **property names are PascalCase** and ids are bare GUIDs. See the samples. |
 
 Thrivea waits **10 seconds** for an answer and does not follow redirects. Any `2xx` is a delivery. Anything else, or no
 answer, is tried again after 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours, 12 hours and 24 hours: eight attempts
@@ -68,6 +80,42 @@ after each event and apply what the API returns.
 ```
 
 Then `GET /v1/employees/emp_<id>` for the person. The event says who; the API says what.
+
+### `job_opening.*`
+
+Every job opening event carries the job opening as `GET /v1/job_openings/{id}` returns it, **after** the change:
+
+```json
+{
+  "id": "0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b",
+  "created": "2026-11-09T10:15:30.1234567+00:00",
+  "type": "job_opening.closed",
+  "data": {
+    "object": "job_opening",
+    "id": "job_01k9m3z4r7f8n9pq2s3t4v5w6x",
+    "title": "Frontend Engineer",
+    "status": "closed",
+    "workplace_type": "onsite",
+    "published": true,
+    "external_ref": "cms-ad-42",
+    "created_at": "2026-11-03T09:12:44+00:00"
+  }
+}
+```
+
+The fields are the [job opening's](Job-openings), with the same meaning. No conversion is needed: the id is the one the
+API takes, and the SDK reads the data as a `JobOpening`.
+
+```csharp
+if (webhookEvent.Type is WebhookEventTypes.JobOpeningClosed or WebhookEventTypes.JobOpeningUnpublished or WebhookEventTypes.JobOpeningArchived)
+{
+    var job = webhookEvent.GetData<JobOpening>()!;
+    await ads.TakeDownAsync(job.Id, job.ExternalRef);
+}
+```
+
+Events about one job may arrive out of order. Act on `data.status` and `data.published`, which say what the job is now,
+or fetch the job, rather than on the event's type alone.
 
 ### `org_unit_type.created` and `org_unit_type.updated`
 
@@ -274,6 +322,8 @@ def is_valid(raw_body: bytes, signature: str, timestamp: str, secret: str, toler
 
 There is no test button in the API. To exercise a receiver, subscribe it to `org_unit_type.created` and
 `org_unit_type.deleted`, then create and delete an org unit type in Thrivea (or through
-`POST /v1/org_unit_types` and `DELETE /v1/org_unit_types/{id}`); each sends one event. During development, expose a
+`POST /v1/org_unit_types` and `DELETE /v1/org_unit_types/{id}`); each sends one event. With a key that has `write:job_openings`,
+subscribe to `job_opening.created` and create a job through `POST /v1/job_openings`; a recruiter closing it in Thrivea
+then sends `job_opening.closed`. During development, expose a
 local receiver through a tunnelling tool that gives an `https` URL on a public host; a `localhost` or private URL is
 refused when the endpoint is saved.

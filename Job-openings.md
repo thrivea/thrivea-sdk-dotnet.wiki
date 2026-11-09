@@ -98,6 +98,20 @@ var job = await client.JobOpenings.CreateAsync(
 The key's person must be allowed to create job openings in Thrivea (a Hiring administrator, or the right to manage job
 openings); otherwise `403 permission_error`.
 
+## Webhook events
+
+Subscribe a [webhook endpoint](Webhook-endpoints) to hear about a job without polling:
+
+| Event | Sent when |
+|---|---|
+| `job_opening.created` | A job opening is created, in Thrivea or through this API. |
+| `job_opening.updated` | Its title, description, workplace type, sites or positions change. |
+| `job_opening.published`, `job_opening.unpublished` | It goes on or comes off Thrivea's careers page. |
+| `job_opening.closed`, `job_opening.reopened`, `job_opening.archived` | Its status changes. |
+
+Each carries the job opening above, as it is after the change. These events are rolling out; see
+[Webhook events](Webhook-events) for the catalogue, signatures and retries.
+
 ## Several ads, one job
 
 A job opening in Thrivea is the thing people are hired for; an ad is how it is advertised. When one job is advertised

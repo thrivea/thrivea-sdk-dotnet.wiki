@@ -4,6 +4,11 @@ What the public API and the SDK added, newest first. The API only adds within `/
 
 ## API
 
+### Rolling out
+- Webhook events for job openings: `job_opening.created`, `.updated`, `.published`, `.unpublished`, `.closed`,
+  `.reopened` and `.archived`. The `data` is the job opening as the API returns it. Subscribable once
+  `GET /v1/webhook_endpoints/event_types` lists them.
+
 ### 2026-11-08
 - `GET /v1/api_keys/scopes`: the scope catalogue as `{ scope, resource, access }`, for the page that mints keys.
 - Org units: `manager_ids` and `employee_ids` on the resource, read-only, from each person's work history. `managers_criteria` / `employees_criteria` are in the `/v1` shape (snake_case rule types, prefixed ids) and stay as the rule behind the lists. Membership fields sent on create or update are refused with `400` naming the field, instead of being silently ignored.
