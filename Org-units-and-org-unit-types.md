@@ -118,10 +118,6 @@ change their work history in Thrivea; the unit's lists follow. A new unit starts
 
 A rule added to Thrivea later reads back under its own snake_case name; ignore a `type` you do not know.
 
-`manager_ids`, `employee_ids`, the snake_case rule shape and `PATCH` as a true patch ship to production with the next
-release (thrivea-docs#4325). Before that release, production shows criteria in an older internal shape and silently
-ignores membership fields sent in a request.
-
 ```shell
 curl https://api.thrivea.com/v1/org_units \
   -H "Authorization: Bearer tk_live_…" -H "Idempotency-Key: hris-unit-ENG" \
