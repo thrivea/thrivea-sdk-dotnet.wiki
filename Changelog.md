@@ -5,13 +5,10 @@ What the public API and the SDK added, newest first. The API only adds within `/
 ## API
 
 ### 2026-11-08
-- `/v1/org_units`: `managers_criteria` and `employees_criteria` in the `/v1` shape, `includes` / `excludes` of rules
-  `{ "type": "by_employee_ids", "employee_ids": ["emp_…"] }` with snake_case types and prefixed ids, readable and writable
-  on create and update; `manager_ids` / `employee_ids` are applied (each one `by_employee_ids` rule); `PATCH` merges with
-  the stored unit and honours `status`. The two criteria fields previously read back in an undocumented internal form
-  (`{"type":"ByEmployeeIds","employeeIds":["<guid>"]}`), which this replaces.
 - `GET /v1/api_keys/scopes`: the scope catalogue as `{ scope, resource, access }`, for the page that mints keys.
-
+- Org units: `manager_ids` and `employee_ids` on the resource, read-only, from each person's work history. `managers_criteria` / `employees_criteria` are in the `/v1` shape (snake_case rule types, prefixed ids) and stay as the rule behind the lists. Membership fields sent on create or update are refused with `400` naming the field, instead of being silently ignored.
+- `PATCH /v1/org_units/{id}` merges with the stored unit (a field not sent keeps its value) and honours `status` (`1`–`3`) when the unit has no active dates; deleting stays `DELETE`.
+- The hiring team is told of every new application by bell and push; the e-mail follows the workspace's Settings → Emails choice (the row *Hiring: new applications*). An import tells nobody.
 ### 2026-11-07
 - `GET /v1/candidates` and `GET /v1/candidates/{id}`, with `email` and `updated_after` filters; scope `read:candidates`.
 - `Idempotency-Key` on every `POST` and `PATCH`: the first `2xx` is replayed for 24 hours with `Idempotent-Replayed: true`.
