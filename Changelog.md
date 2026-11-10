@@ -4,14 +4,12 @@ What the public API and the SDK added, newest first. The API only adds within `/
 
 ## API
 
-### Rolling out
+### 2026-11-10
 - A candidate applying again to the same job updates the first application: a new CV becomes the current version, a new
   cover note or phone replaces the old one, and a rejected or declined application goes back to the first stage, with
-  the hiring team told. The application gains `updated` and `cv_version`. SDK: `CandidateApplication.Updated` and
-  `CvVersion`, in the next release.
+  the hiring team told. The application gains `updated` and `cv_version`.
 - Webhook events for job openings: `job_opening.created`, `.updated`, `.published`, `.unpublished`, `.closed`,
-  `.reopened` and `.archived`. The `data` is the job opening as the API returns it. Subscribable once
-  `GET /v1/webhook_endpoints/event_types` lists them.
+  `.reopened` and `.archived`. The `data` is the job opening as the API returns it.
 
 ### 2026-11-08
 - `GET /v1/api_keys/scopes`: the scope catalogue as `{ scope, resource, access }`, for the page that mints keys.
@@ -38,6 +36,18 @@ What the public API and the SDK added, newest first. The API only adds within `/
   `org_unit_type.*` events; prefixed identifiers; the list envelope and cursor paging; the error object.
 
 ## SDK
+
+### 0.4.0 (2026-11-10)
+- `CandidateApplication.Updated` and `CandidateApplication.CvVersion`: whether a second application to the same job
+  changed the first, and which CV is now current.
+
+### 0.3.0 (2026-11-10)
+- `WebhookEventTypes.JobOpeningCreated` … `JobOpeningArchived`; `GetData<JobOpening>()` reads their data.
+
+### 0.2.0 (2026-11-08)
+- `OrgUnit.ManagerIds` and `OrgUnit.EmployeeIds`, read-only, from work history; `EmployeeCreatedData`.
+- `PeopleCriterion` has typed fields and the API's snake_case rule types. The membership fields of the org unit create
+  and update options are deprecated: the API refuses them with `400`.
 
 ### 0.1.0 (2026-11-07)
 - First release on NuGet as `Thrivea.Sdk`: one service per resource, typed exceptions, retries with backoff, cursor
