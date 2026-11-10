@@ -16,9 +16,9 @@ signing secret you get once.
   "object": "webhook_endpoint",
   "id": "we_01h2xcejqtf2nbrexx3vqjhp41",
   "url": "https://www.example.com/thrivea/webhook",
-  "description": "HRIS sync",
+  "description": "Org structure sync",
   "enabled": true,
-  "event_types": ["employee.created", "org_unit.created", "org_unit.updated", "org_unit.deleted"],
+  "event_types": ["org_unit.created", "org_unit.updated", "org_unit.deleted", "job_opening.closed"],
   "created_at": "2026-11-08T08:00:00Z",
   "updated_at": null
 }
@@ -28,19 +28,19 @@ signing secret you get once.
 |---|---|
 | `url` | `https` only, at most 2048 characters, and its host must resolve to **public** addresses only. A URL that points to a private, loopback, link-local or cloud metadata address is refused with `400` (`param: "url"`), and the check runs again before every delivery. |
 | `description` | Optional, for your own records. |
-| `event_types` | One or more of the types `GET /v1/webhook_endpoints/event_types` lists. An unknown one is `400` (`param: "event_types"`). |
+| `event_types` | One or more of the types `GET /v1/webhook_endpoints/event_types` lists. An unknown one is `400` (`param: "event_types"`). An integration key asking for an `employee.*` event gets `403` with `permission_error` (`param: "event_types"`), on create and on update. |
 | `enabled` | A disabled endpoint receives nothing; events raised meanwhile are not queued for it. Thrivea sets it to `false` itself when your endpoint answers `410 Gone`. |
 
 ## Create, and keep the secret
 
 ```shell
 curl -i https://api.thrivea.com/v1/webhook_endpoints \
-  -H "Authorization: Bearer tk_live_…" -H "Idempotency-Key: hris-sync-endpoint" \
+  -H "Authorization: Bearer tk_live_…" -H "Idempotency-Key: org-sync-endpoint" \
   -H "Content-Type: application/json" \
   -d '{
         "url": "https://www.example.com/thrivea/webhook",
-        "description": "HRIS sync",
-        "event_types": ["employee.created", "org_unit.created", "org_unit.updated", "org_unit.deleted"],
+        "description": "Org structure sync",
+        "event_types": ["org_unit.created", "org_unit.updated", "org_unit.deleted", "job_opening.closed"],
         "enabled": true
       }'
 ```
@@ -86,10 +86,14 @@ curl https://api.thrivea.com/v1/webhook_endpoints/event_types -H "Authorization:
   "data": [
     "employee.created", "employee.updated", "employee.deleted",
     "org_unit.created", "org_unit.updated", "org_unit.deleted",
-    "org_unit_type.created", "org_unit_type.updated", "org_unit_type.deleted"
+    "org_unit_type.created", "org_unit_type.updated", "org_unit_type.deleted",
+    "job_opening.created", "job_opening.updated", "job_opening.published", "job_opening.unpublished",
+    "job_opening.closed", "job_opening.reopened", "job_opening.archived"
   ]
 }
 ```
+
+The list is the one **this key** may subscribe to. For an integration key it leaves out the `employee.*` events.
 
 ```csharp
 var eventTypes = await client.WebhookEndpoints.ListEventTypesAsync();

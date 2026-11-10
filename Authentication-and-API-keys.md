@@ -16,8 +16,9 @@ scope the operation needs answers `403` with `permission_error`; the message say
   It keeps working when the administrator who minted it leaves or changes role, and what it creates is not recorded as
   theirs. The key's `acts_as` says `integration`.
 - **It cannot read employees.** An integration acts for no one, so it would see everyone; `read:employees` is not offered
-  for it, and `/v1/employees` answers `403` with `permission_error`. A directory or HRIS sync is a separate conversation
-  with Thrivea.
+  for it, and `/v1/employees` answers `403` with `permission_error`. For the same reason it cannot subscribe a webhook
+  endpoint to the `employee.*` events, which carry a person's id and e-mail: that is `403` too. A directory or HRIS sync
+  is a separate conversation with Thrivea.
 - **Older keys act as their creator.** A key minted before integration keys (its `acts_as` is `creator`) applies the
   permissions of the person who minted it, and its scopes cap them. To make it an integration, mint a new key and revoke
   the old one.
@@ -53,7 +54,7 @@ called with a signed-in administrator's session, not with an API key.
 
 | Integration | Scopes |
 |---|---|
-| A careers website or CMS | `read:job_openings`, `write:job_openings`, `write:candidate_applications`; add `read:candidates` if the site shows the applicant what Thrivea holds. |
+| A careers website or CMS | `read:job_openings`, `write:job_openings`, `write:candidate_applications`; add `read:webhook_endpoints` and `write:webhook_endpoints` to take ads down when a job closes, and `read:candidates` if the site shows the applicant what Thrivea holds. |
 | An HRIS or directory sync that reads from Thrivea | Ask Thrivea: an integration key cannot hold `read:employees`. For org structure alone: `read:org_units`, `read:org_unit_types`, `read:cost_centers`, `read:webhook_endpoints`, `write:webhook_endpoints`. |
 | A system that writes the org structure into Thrivea | the `write:` scopes of the resources it writes, plus the matching `read:` ones. |
 
