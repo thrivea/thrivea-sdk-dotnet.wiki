@@ -51,9 +51,20 @@ curl https://api.thrivea.com/v1/candidate_applications \
 | `cv` | no | Multipart only. One file up to **10 MB**: PDF, Word (`.doc`, `.docx`) or plain text. |
 
 What happens: the application lands in the job's first pipeline stage, the CV is stored on the candidate, and the job's
-hiring team is told (bell, push and, by the workspace's e-mail settings, e-mail). `201` with the application. **The same
-candidate applying to the same job again returns the first application with `200`**, so a form that retries, or a
-person who submits twice, makes one application.
+hiring team is told (bell, push and, by the workspace's e-mail settings, e-mail). `201` with the application.
+
+**The same candidate applying to the same job again updates the first application and returns it with `200`.** A form
+that retries, or a person who submits twice, still makes one application. When the request brings something new:
+
+- a **new CV** becomes the current version; the earlier ones stay in the application's CV history. The same file sent
+  again is recognised and not stored twice;
+- a **new cover note** replaces the old one, and a non-empty **phone** updates the candidate's;
+- an application that was **rejected or declined** goes back to the job's first pipeline stage. One that was rejected
+  permanently, or ended in a hire, is left where it is;
+- the hiring team is told, as for a new application.
+
+`updated` says whether the request changed anything: `true` on a `200` that did, `false` on a `201` and on a retry.
+`cv_version` is the number of the current CV, from 1, and is absent when there is none.
 
 ```json
 {
@@ -63,6 +74,8 @@ person who submits twice, makes one application.
   "candidate_id": "cand_01k9m49z8y7x6w5v4u3t2s1r0q",
   "external_ref": "form-submission-8831",
   "has_cv": true,
+  "cv_version": 1,
+  "updated": false,
   "created_at": "2026-11-08T10:15:30Z"
 }
 ```

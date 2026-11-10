@@ -58,7 +58,7 @@ Every method takes an optional `RequestOptions` and a `CancellationToken`.
 | `OrgUnitType` | `Id`, `Name`, `Description`, `HexColor`, `Status` (`OrgUnitTypeStatus`), `CreatedAt`, `UpdatedAt` |
 | `CostCenter` | `Id`, `Code`, `JobPositionIds`, `Active`, `CreatedAt`, `UpdatedAt` |
 | `JobOpening` | `Id`, `Title`, `Status` (string: `open`, `closed`, `archived`), `WorkplaceType` (string: `onsite`, `remote`, `hybrid`), `Published`, `ExternalRef`, `CreatedAt` |
-| `CandidateApplication` | `Id`, `JobOpeningId`, `CandidateId`, `ExternalRef`, `HasCv`, `CreatedAt` |
+| `CandidateApplication` | `Id`, `JobOpeningId`, `CandidateId`, `ExternalRef`, `HasCv`, `CvVersion`, `Updated`, `CreatedAt` |
 | `Candidate` | `Id`, `FirstName`, `LastName`, `Email`, `Phone`, `Headline`, `Tags`, `CreatedAt`, `UpdatedAt` |
 | `WebhookEndpoint` | `Id`, `Url`, `Description`, `Enabled`, `EventTypes`, `CreatedAt`, `UpdatedAt`, `Secret` (set on create only) |
 

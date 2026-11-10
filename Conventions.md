@@ -89,7 +89,8 @@ so a client that timed out and retried never creates twice.
 - Use a key that names the thing being created, such as your form submission id, not a random value per attempt.
 
 The Hiring resources are also idempotent by nature: a job opening with the same `external_ref` is returned instead of
-created again, and the same candidate applying to the same job returns the first application.
+created again, and the same candidate applying to the same job updates and returns the first application (`updated`
+says whether the request changed it).
 
 In the SDK, a `POST` or `PATCH` is retried after a network failure only when it has a key:
 

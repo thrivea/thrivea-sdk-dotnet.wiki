@@ -5,6 +5,10 @@ What the public API and the SDK added, newest first. The API only adds within `/
 ## API
 
 ### Rolling out
+- A candidate applying again to the same job updates the first application: a new CV becomes the current version, a new
+  cover note or phone replaces the old one, and a rejected or declined application goes back to the first stage, with
+  the hiring team told. The application gains `updated` and `cv_version`. SDK: `CandidateApplication.Updated` and
+  `CvVersion`, in the next release.
 - Webhook events for job openings: `job_opening.created`, `.updated`, `.published`, `.unpublished`, `.closed`,
   `.reopened` and `.archived`. The `data` is the job opening as the API returns it. Subscribable once
   `GET /v1/webhook_endpoints/event_types` lists them.

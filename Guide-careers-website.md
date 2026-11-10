@@ -74,7 +74,10 @@ var application = await client.CandidateApplications.CreateAsync(
 
 What Thrivea does with it: finds the candidate by e-mail or creates them, finds or creates the tags and adds them to the
 candidate, stores the CV, puts the application in the job's first stage and tells the hiring team. The same candidate
-applying to the same job again returns the first application, so a double click or a retried request makes one.
+applying to the same job again updates the first application, so a double click or a retried request makes one, and a
+person who comes back years later with a new CV lands on the application the team already has: the new CV becomes the
+current version and a rejected application goes back to the first stage. `updated` on the response says whether
+anything changed.
 
 Fields your form has that the API does not: put them in `cover_note` as labelled lines. Recruiters read it on the
 application.
