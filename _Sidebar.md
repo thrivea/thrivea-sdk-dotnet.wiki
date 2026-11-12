@@ -21,5 +21,6 @@
 - [Syncing the organisation](Guide-organisation-sync)
 
 **Reference**
+- [API reference](API-reference)
 - [SDK reference](SDK-reference)
 - [Changelog](Changelog)
