@@ -53,18 +53,40 @@ curl https://api.thrivea.com/v1/candidate_applications \
 What happens: the application lands in the job's first pipeline stage, the CV is stored on the candidate, and the job's
 hiring team is told (bell, push and, by the workspace's e-mail settings, e-mail). `201` with the application.
 
-**The same candidate applying to the same job again updates the first application and returns it with `200`.** A form
-that retries, or a person who submits twice, still makes one application. When the request brings something new:
+### Applying again
 
-- a **new CV** becomes the current version; the earlier ones stay in the application's CV history. The same file sent
-  again is recognised and not stored twice;
-- a **new cover note** replaces the old one, and a non-empty **phone** updates the candidate's;
-- an application that was **rejected or declined** goes back to the job's first pipeline stage. One that was rejected
-  permanently, or ended in a hire, is left where it is;
-- the hiring team is told, as for a new application.
+There is **one application per candidate and job**. The candidate is the e-mail: the same address is the same person,
+whatever name they type. So a request for a candidate and job that already have an application does not make a second
+one; it updates the first and answers **`200`** with it. That covers both a form that retries and a person who comes back:
+Ana applied in March, was turned down, and applies again in November with a new CV.
 
-`updated` says whether the request changed anything: `true` on a `200` that did, `false` on a `201` and on a retry.
-`cv_version` is the number of the current CV, from 1, and is absent when there is none.
+What a repeated request changes:
+
+| It brings | What happens |
+|---|---|
+| A **new CV** | It becomes the current version and `cv_version` goes up by one. Earlier CVs stay in the application's history, so recruiters see both. A file identical to the current CV is recognised by its content and not stored again, so a retry adds no version. |
+| A **new cover note** | It replaces the old one. |
+| A **phone** number | It replaces the candidate's number. An empty one keeps it. |
+| **Tags** | They are added to the candidate, as on a first application. Tags are never removed. |
+| A different **name** | Ignored: the candidate keeps the name Thrivea holds. Recruiters correct names in Thrivea. |
+| A different **`external_ref`** | Ignored: the application keeps the one sent first. Keep your own mapping if you need both. |
+
+What happens to the application:
+
+| The application is | It becomes | Who is told |
+|---|---|---|
+| Open, in any stage | It stays in its stage. | The hiring team, if the CV or cover note is new. |
+| Rejected, or the candidate declined the offer | It goes back to the job's **first stage**. | The hiring team, as for a new application. |
+| Rejected permanently, or ended in a hire | It stays where it is. The new CV and cover note are kept. | Nobody. |
+
+A request that brings nothing new, such as a retry, changes nothing and tells nobody.
+
+`updated` says whether the request changed the application: `true` on a `200` that brought a new CV, a new cover note or
+reopened it; `false` on a `201`, on a retry, and on a request whose only news is a phone number, which goes onto the
+candidate. `cv_version` is the number of the current CV, from 1, and is absent when there is none.
+
+The same candidate applying to **another job** is a new application (`201`) for the same candidate: one person, one
+candidate, one application per job.
 
 ```json
 {
@@ -97,8 +119,9 @@ var application = await client.CandidateApplications.CreateAsync(
     new RequestOptions { IdempotencyKey = form.SubmissionId });
 ```
 
-The key's person must be allowed to add candidates in Thrivea (a Hiring administrator, or the right to manage
-candidates); otherwise `403 permission_error`.
+The key needs the `write:candidate_applications` scope; without it the answer is `403 permission_error`. A key minted
+before integration keys acts as its creator (its `acts_as` is `creator`) and also needs that person to be allowed to add
+candidates in Thrivea (a Hiring administrator, or the right to manage candidates).
 
 ### Errors you will meet
 
